@@ -3,19 +3,27 @@ import { getImage } from "astro:assets";
 
 type GalleryImage = ImageMetadata | { src: ImageMetadata; alt?: string };
 
-const { images = [] } = Astro.props as { images: GalleryImage[] };
+const { images = [], maxVisible, label = "Galeria de fotos" } = Astro.props as {
+  images: GalleryImage[];
+  maxVisible?: number;
+  label?: string;
+};
 
+const visibleCount = Math.min(images.length, Math.max(1, Math.floor(maxVisible ?? images.length)));
 const items = await Promise.all(
-  images.map(async (item) => {
+  images.map(async (item, index) => {
     const src = "width" in item ? item : item.src;
     const alt = "alt" in item ? (item.alt ?? "") : "";
-    const thumb = await getImage({ src, width: 600, height: 600, fit: "cover", format: "webp", quality: 70 });
+    const thumb = index < visibleCount
+      ? await getImage({ src, width: 600, height: 600, fit: "cover", format: "webp", quality: 70 })
+      : undefined;
     const full = await getImage({ src, format: "webp", quality: 82 });
-    return { alt, thumb: thumb.src, full: full.src, width: src.width, height: src.height };
+    return { alt, thumb: thumb?.src, full: full.src, width: src.width, height: src.height };
   }),
 );
 
 const single = items.length === 1;
+const remaining = items.length - visibleCount;
 const gridClass = single
   ? "grid-cols-1"
   : items.length === 2
@@ -23,34 +31,48 @@ const gridClass = single
     : "grid-cols-2 sm:grid-cols-3";
 ---
 
-<div class:list={["pswp-gallery my-8 grid gap-3", gridClass]}>
+<div class:list={["pswp-gallery my-8 grid gap-3", gridClass]} aria-label={label}>
   {
-    items.map((item) => (
-      <a
-        href={item.full}
-        data-pswp-width={item.width}
-        data-pswp-height={item.height}
-        target="_blank"
-        rel="noreferrer"
-        class:list={[
-          "block overflow-hidden rounded-md",
-          single ? "" : "aspect-square",
-        ]}
-      >
-        <img
-          src={single ? item.full : item.thumb}
-          alt={item.alt}
-          loading="lazy"
-          width={single ? item.width : 600}
-          height={single ? item.height : 600}
-          class:list={[
-            "w-full object-cover transition-transform duration-300 hover:scale-105",
-            single ? "h-auto" : "h-full",
-          ]}
-        />
-      </a>
+    items.slice(0, visibleCount).map((item, index) => (
+      <div class="relative">
+        <a
+          href={item.full}
+          data-pswp-width={item.width}
+          data-pswp-height={item.height}
+          target="_blank"
+          rel="noreferrer"
+          class:list={["block overflow-hidden rounded-md", single ? "" : "aspect-square"]}
+        >
+          <img
+            src={single ? item.full : item.thumb}
+            alt={item.alt}
+            loading="lazy"
+            width={single ? item.width : 600}
+            height={single ? item.height : 600}
+            class:list={[
+              "w-full object-cover transition-transform duration-300 hover:scale-105",
+              single ? "h-auto" : "h-full",
+            ]}
+          />
+        </a>
+        {remaining > 0 && index === visibleCount - 1 && (
+          <a
+            href={items[visibleCount].full}
+            data-pswp-width={items[visibleCount].width}
+            data-pswp-height={items[visibleCount].height}
+            data-pswp-alt={items[visibleCount].alt}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`Ver mais ${remaining} fotos: ${label}`}
+            class="absolute right-2 bottom-2 rounded-md bg-black/75 px-3 py-2 font-semibold text-white"
+          >+{remaining}</a>
+        )}
+      </div>
     ))
   }
+  {items.slice(visibleCount + (remaining > 0 ? 1 : 0)).map((item) => (
+    <a href={item.full} data-pswp-width={item.width} data-pswp-height={item.height} data-pswp-alt={item.alt} target="_blank" rel="noreferrer" class="hidden" hidden tabindex="-1" aria-hidden="true"></a>
+  ))}
 </div>
 
 <script>
@@ -62,6 +84,10 @@ const gridClass = single
       gallery,
       children: "a",
       pswpModule: () => import("photoswipe"),
+    });
+    lightbox.addFilter("domItemData", (itemData, _element, linkEl) => {
+      itemData.alt = linkEl?.dataset.pswpAlt ?? itemData.alt;
+      return itemData;
     });
     lightbox.init();
   });
