@@ -31,7 +31,7 @@ const gridClass = single
     : "grid-cols-2 sm:grid-cols-3";
 ---
 
-<div class:list={["pswp-gallery my-8 grid gap-3", gridClass]} aria-label={label}>
+<div class:list={["pswp-gallery my-8 grid gap-3", gridClass]} role="group" aria-label={label}>
   {
     items.slice(0, visibleCount).map((item, index) => (
       <div class="relative">
@@ -64,7 +64,7 @@ const gridClass = single
             target="_blank"
             rel="noreferrer"
             aria-label={`Ver mais ${remaining} fotos: ${label}`}
-            class="absolute right-2 bottom-2 rounded-md bg-black/75 px-3 py-2 font-semibold text-white"
+            class="absolute right-2 bottom-2 rounded-md bg-black px-3 py-2 font-semibold !text-white no-underline"
           >+{remaining}</a>
         )}
       </div>
