@@ -449,6 +449,28 @@
   & li {
     margin-bottom: 0.5rem;
   }
+  & table {
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    overflow-x: auto;
+    margin: 1.5rem 0;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+  }
+  & th,
+  & td {
+    border: 1px solid var(--color-border);
+    padding: 0.65rem 0.85rem;
+    vertical-align: top;
+  }
+  & th {
+    background: var(--color-muted);
+    font-weight: 600;
+  }
+  & th:not([align]) {
+    text-align: left;
+  }
   & code {
     font-family: var(--font-mono);
     font-size: 0.9em;
